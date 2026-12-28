@@ -1,0 +1,39 @@
+LARP: real pixels where FSR 3.1 has only guesses (crates/larp-gpu/src/fgcar), against murky
+boxes with black edges around poles and wires at a low real frame rate. Applied last, after
+fsr3-car-shadow.patch, by crates/larp-gpu/build.rs, to FidelityFX SDK v2.4.0.
+
+diff --git a/Kits/FidelityFX/framegeneration/fsr3/include/gpu/frameinterpolation/ffx_frameinterpolation.h b/Kits/FidelityFX/framegeneration/fsr3/include/gpu/frameinterpolation/ffx_frameinterpolation.h
+index 686d0f4..4fd8fda 100644
+--- a/Kits/FidelityFX/framegeneration/fsr3/include/gpu/frameinterpolation/ffx_frameinterpolation.h
++++ b/Kits/FidelityFX/framegeneration/fsr3/include/gpu/frameinterpolation/ffx_frameinterpolation.h
+@@ -416,6 +416,30 @@ void computeInterpolatedColor(FfxUInt32x2 iPxPos, out FfxFloat32x3 fInterpolated
+         fInterpolatedColor = ffxLerp(fInterpolatedColor, fHere, fLarpCarHold);
+     }
+ 
++    // LARP: real pixels instead of guesses (Vodka Ice). At 20 to 30 real frames a second a pole or
++    // a wire against the sky passes its own width between two frames. AMD then blends two samples
++    // that show different things, takes 8x8 blocks of the optical flow, or finds the spot in neither
++    // frame and fills it from a blurred pyramid: a murky box with black one-pixel edges that comes
++    // and goes with every generated frame.
++    {
++        const FfxFloat32x3 fHereNow    = LoadCurrentBackbuffer(iPxPos).rgb;
++        const FfxFloat32x3 fHereBefore = LoadPreviousBackbuffer(iPxPos).rgb;
++        const FfxFloat32 fPrevOk = fPrevColorGame.fBilinearWeightSum > 0.0f ? ffxSaturate(fDisocclusionFactor.x) : 0.0f;
++        const FfxFloat32 fCurrOk = fCurrColorGame.fBilinearWeightSum > 0.0f ? ffxSaturate(fDisocclusionFactor.y) : 0.0f;
++        const FfxFloat32 fApart = LarpDisagreement(fPrevColorGame.fRaw, fCurrColorGame.fRaw);
++        // Not next to the player's car: its own rules above hold there.
++        const FfxFloat32 fElsewhere = (1.0f - fLarpShadowZone) * (1.0f - fLarpCarHold);
++        // Both frames know the spot and show different things: one of them, not both at once.
++        fInterpolatedColor = ffxLerp(fInterpolatedColor, fCurrColorGame.fRaw, fApart * fPrevOk * fCurrOk * fElsewhere);
++        // The same in both real frames at this very place (the HUD, a still picture): it stays.
++        const FfxFloat32x3 fChange = abs(fHereNow - fHereBefore);
++        const FfxFloat32 fStill = 1.0f - ffxSaturate((ffxMax(fChange.x, ffxMax(fChange.y, fChange.z)) - 0.004f) / 0.012f);
++        fInterpolatedColor = ffxLerp(fInterpolatedColor, fHereNow, fStill * fApart);
++        // In neither frame: the current frame's own pixel, never the blurred fill.
++        fInterpolatedColor = ffxLerp(fInterpolatedColor, fHereNow, ffxSaturate(fInPaintingWeight));
++        fInPaintingWeight = 0.0f;
++    }
++
+     // The screen edge's fade to the current frame, last, as computed above
+     // (fInPaintingWeight already keeps the current-colour share). Where the
+     // in-painting weight is still 1, the in-painting pass replaces this pixel,

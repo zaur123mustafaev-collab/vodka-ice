@@ -1,0 +1,328 @@
+/* ============================================================================
+ * Launcher Design Tokens
+ * ----------------------------------------------------------------------------
+ * Edit any block below (or use the in-app Palette Studio) to re-skin the
+ * entire desktop launcher. Every surface, border, ink, control, and status
+ * indicator inherits directly from these 14 tokens.
+ *
+ * Tokens:
+ *   --bg             Primary window canvas
+ *   --bg-elevated    Cards, side rail, top bar, slide-over panels
+ *   --surface        Inputs, buttons, segmented tracks, badges
+ *   --surface-hover  Hover state for interactive surfaces
+ *   --border         Hairline 1px structural dividers
+ *   --border-strong  Emphasized borders, active outlines, focus frames
+ *   --fg             Primary typography & high-emphasis icons
+ *   --fg-muted       Secondary labels, descriptions, metadata
+ *   --fg-subtle      Tertiary captions, placeholders, inactive glyphs
+ *   --accent         Primary interactive fill (Play button, active ticks)
+ *   --accent-fg      Foreground ink on top of --accent
+ *   --ok             Configured / verified readiness indicator
+ *   --warn           Missing / caution / stderr indicator
+ *   --danger         Error / destructive indicator
+ * ============================================================================ */
+
+:root,
+:root[data-theme="ember"] {
+  color-scheme: dark;
+  --bg: #0a1c3a;
+  --bg-elevated: #0f264b;
+  --surface: #17335f;
+  --surface-hover: #1f4174;
+  --border: #274a80;
+  --border-strong: #4f7ab8;
+  --fg: #f1f7ff;
+  --fg-muted: #adc6e6;
+  --fg-subtle: #86a4cb;
+  --accent: #cfe6ff;
+  --accent-fg: #0a1c3a;
+  --ok: #7fe0b5;
+  --warn: #ffd98a;
+  --danger: #ff9d9d;
+}
+
+:root[data-theme="obsidian"] {
+  color-scheme: dark;
+  --bg: #0e0f11;
+  --bg-elevated: #15171a;
+  --surface: #1d2024;
+  --surface-hover: #272b30;
+  --border: #2c3036;
+  --border-strong: #4b525b;
+  --fg: #f3f5f7;
+  --fg-muted: #a9b0b8;
+  --fg-subtle: #7d858e;
+  --accent: #e6eaee;
+  --accent-fg: #0e0f11;
+  --ok: #8fc7a3;
+  --warn: #dcbf86;
+  --danger: #e59a9a;
+}
+
+:root[data-theme="paper"] {
+  color-scheme: light;
+  --bg: #e9f1f9;
+  --bg-elevated: #f7fbff;
+  --surface: #d9e6f3;
+  --surface-hover: #cbdcee;
+  --border: #bccfe3;
+  --border-strong: #7f9cbd;
+  --fg: #0b1f3d;
+  --fg-muted: #3d5575;
+  --fg-subtle: #5f7694;
+  --accent: #123a7a;
+  --accent-fg: #f7fbff;
+  --ok: #17603f;
+  --warn: #6e4a00;
+  --danger: #a01722;
+}
+
+:root[data-theme="vice"] {
+  color-scheme: dark;
+  --bg: #2b0714;
+  --bg-elevated: #380b1c;
+  --surface: #4a1026;
+  --surface-hover: #5b1631;
+  --border: #6b2140;
+  --border-strong: #a84a6c;
+  --fg: #fff1f3;
+  --fg-muted: #e6b3c0;
+  --fg-subtle: #c48799;
+  --accent: #ffb3bf;
+  --accent-fg: #2b0714;
+  --ok: #8fe0b0;
+  --warn: #ffe27a;
+  --danger: #ffa6a0;
+}
+
+:root[data-theme="ocean"] {
+  color-scheme: dark;
+  --bg: #07231d;
+  --bg-elevated: #0b2f27;
+  --surface: #124035;
+  --surface-hover: #194f42;
+  --border: #226051;
+  --border-strong: #4a9480;
+  --fg: #effaf5;
+  --fg-muted: #a8d3c4;
+  --fg-subtle: #7fb09f;
+  --accent: #bff0d4;
+  --accent-fg: #07231d;
+  --ok: #7fe7a9;
+  --warn: #ffd98a;
+  --danger: #ffa39b;
+}
+
+:root[data-theme="leonida"] {
+  color-scheme: dark;
+  --bg: #2a1804;
+  --bg-elevated: #372107;
+  --surface: #492d0b;
+  --surface-hover: #593812;
+  --border: #6b4619;
+  --border-strong: #a87a3c;
+  --fg: #fff6e6;
+  --fg-muted: #e5c79a;
+  --fg-subtle: #c2a06e;
+  --accent: #ffcf70;
+  --accent-fg: #2a1804;
+  --ok: #a5dd9a;
+  --warn: #ffe08f;
+  --danger: #ff8f7d;
+}
+
+/* Earlier palettes still used by saved configurations. */
+:root[data-theme="zinc"] {
+  color-scheme: dark;
+  --bg: #18181b;
+  --bg-elevated: #1f1f23;
+  --surface: #27272c;
+  --surface-hover: #313138;
+  --border: #32323a;
+  --border-strong: #4d4d59;
+  --fg: #f4f4f6;
+  --fg-muted: #a1a1aa;
+  --fg-subtle: #71717a;
+  --accent: #f4f4f6;
+  --accent-fg: #18181b;
+  --ok: #7ea68d;
+  --warn: #c2a46e;
+  --danger: #c67d81;
+}
+
+:root[data-theme="chalk"] {
+  color-scheme: light;
+  --bg: #e6e6e4;
+  --bg-elevated: #f0f0ee;
+  --surface: #dcdcd9;
+  --surface-hover: #d0d0cc;
+  --border: #c4c4c0;
+  --border-strong: #92928d;
+  --fg: #171717;
+  --fg-muted: #4a4a48;
+  --fg-subtle: #72726f;
+  --accent: #1a1a1a;
+  --accent-fg: #f5f5f3;
+  --ok: #386144;
+  --warn: #755318;
+  --danger: #8c3838;
+}
+
+:root[data-theme="ink"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --bg-elevated: #080808;
+  --surface: #111111;
+  --surface-hover: #1d1d1d;
+  --border: #2c2c2c;
+  --border-strong: #686868;
+  --fg: #ffffff;
+  --fg-muted: #c2c2c2;
+  --fg-subtle: #808080;
+  --accent: #ffffff;
+  --accent-fg: #000000;
+  --ok: #ffffff;
+  --warn: #b8b8b8;
+  --danger: #ffffff;
+}
+
+/* The view behind the header, and the far end of the accent gradient.
+ * --night is the ink of the menu rail, --day the text on it. --seal is the Play button and the bottle cap. */
+:root,
+:root[data-theme="ember"] {
+  --glow: #9ccaff;
+  --sky-top: #16407f;
+  --sky-mid: #2b66b5;
+  --sky-low: #8fc0f0;
+  --sky-end: #dcefff;
+  --sun: #ffffff;
+  --cloud: #bfe0ff;
+  --town: #1d4f97;
+  --lit: #e9f5ff;
+  --sea: #123872;
+  --night: #0a1c3a;
+  --nearer: #17335f;
+  --day: #f1f7ff;
+  --seal: #d3222e;
+  --seal-fg: #ffffff;
+}
+:root[data-theme="obsidian"] {
+  --glow: #b9c1c9;
+  --sky-top: #24282d;
+  --sky-mid: #454c54;
+  --sky-low: #8b949d;
+  --sky-end: #d3d9df;
+  --sun: #ffffff;
+  --cloud: #aab3bc;
+  --town: #343a41;
+  --lit: #eef1f4;
+  --sea: #1f2327;
+  --night: #0e0f11;
+  --nearer: #1d2024;
+  --day: #f3f5f7;
+  --seal: #d3222e;
+  --seal-fg: #ffffff;
+}
+:root[data-theme="paper"] {
+  --glow: #2257a8;
+  --sky-top: #7fb0e2;
+  --sky-mid: #a9cdf0;
+  --sky-low: #d3e7fa;
+  --sky-end: #ffffff;
+  --sun: #ffffff;
+  --cloud: #c4def7;
+  --town: #5f97d3;
+  --lit: #ffffff;
+  --sea: #3f78b8;
+  --night: #0b1f3d;
+  --nearer: #17335f;
+  --day: #f7fbff;
+  --seal: #d3222e;
+  --seal-fg: #ffffff;
+}
+:root[data-theme="vice"] {
+  --glow: #ff8da0;
+  --sky-top: #7a1636;
+  --sky-mid: #b02a4f;
+  --sky-low: #f08aa0;
+  --sky-end: #ffdbe2;
+  --sun: #ffffff;
+  --cloud: #ffc2cd;
+  --town: #8d1f42;
+  --lit: #fff0f2;
+  --sea: #5a0f28;
+  --night: #2b0714;
+  --nearer: #4a1026;
+  --day: #fff1f3;
+  --seal: #d3222e;
+  --seal-fg: #ffffff;
+}
+:root[data-theme="ocean"] {
+  --glow: #86d9b0;
+  --sky-top: #14604e;
+  --sky-mid: #25876c;
+  --sky-low: #86cfb1;
+  --sky-end: #d8f5e6;
+  --sun: #ffffff;
+  --cloud: #b5e6d0;
+  --town: #1a6b55;
+  --lit: #ecfaf3;
+  --sea: #0e4538;
+  --night: #07231d;
+  --nearer: #124035;
+  --day: #effaf5;
+  --seal: #d3222e;
+  --seal-fg: #ffffff;
+}
+:root[data-theme="leonida"] {
+  --glow: #f5ad42;
+  --sky-top: #7d4c0d;
+  --sky-mid: #b8761c;
+  --sky-low: #f0bb62;
+  --sky-end: #ffe9bf;
+  --sun: #ffffff;
+  --cloud: #ffdc9c;
+  --town: #8f5a14;
+  --lit: #fff4dc;
+  --sea: #5c380a;
+  --night: #2a1804;
+  --nearer: #492d0b;
+  --day: #fff6e6;
+  --seal: #d3222e;
+  --seal-fg: #ffffff;
+}
+:root[data-theme="zinc"],
+:root[data-theme="ink"] {
+  --glow: #c9c9c9;
+  --sky-top: #161616;
+  --sky-mid: #3c3c3c;
+  --sky-low: #7d7d7d;
+  --sky-end: #b5b5b5;
+  --sun: #f2f2f2;
+  --cloud: #8a8a8a;
+  --town: #262626;
+  --lit: #e6e6e6;
+  --sea: #4a4a4a;
+  --night: #0c0c0c;
+  --nearer: #181818;
+  --day: #f2f2f2;
+  --seal: #d3222e;
+  --seal-fg: #ffffff;
+}
+:root[data-theme="chalk"] {
+  --glow: #3a3a38;
+  --sky-top: #4c5a68;
+  --sky-mid: #8f6f66;
+  --sky-low: #cf9d7d;
+  --sky-end: #ecc9a0;
+  --sun: #fff0cf;
+  --cloud: #d9ab94;
+  --town: #5b4c47;
+  --lit: #ffe9bd;
+  --sea: #8a6b60;
+  --night: #2b2623;
+  --nearer: #3a332f;
+  --day: #fdfdfc;
+  --seal: #d3222e;
+  --seal-fg: #ffffff;
+}
