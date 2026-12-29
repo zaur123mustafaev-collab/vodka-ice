@@ -1338,7 +1338,7 @@ pub const SETTINGS: &[Setting] = &[
         key: "frame_warp",
         page: Page::Picture,
         label: "Reflex 2 Frame Warp",
-        about: "Experimental. Warps the 3D view to your aim. RTX, nvngx_latewarp.dll and an upscaler. Alone or with DLSS FG, not FSR/XeSS FG. Off by default.",
+        about: "Experimental. Turns the view after the mouse. With FSR FG: our own. Else RTX, nvngx_latewarp.dll and an upscaler; not XeSS FG. Off by default.",
         target: Target::FrameWarp,
         choices: &[c("off", 0.0), c("on", 1.0)],
         when: When::Now,
@@ -3297,7 +3297,7 @@ mod tests {
         // F10 draws the value at column 34 and two 74-column rows of help.
         assert!(warp.label.len() < 32 && lines(warp.about, 74) <= 2, "{}", warp.about);
         assert!(warp.about.starts_with("Experimental"));
-        for needed in ["RTX", "nvngx_latewarp.dll", "upscaler", "DLSS FG", "not FSR/XeSS", "Off by default"] {
+        for needed in ["RTX", "nvngx_latewarp.dll", "upscaler", "FSR FG", "not XeSS", "Off by default"] {
             assert!(warp.about.contains(needed), "{needed}");
         }
         let reach = SETTINGS.iter().find(|s| s.key == "frame_warp_reach").unwrap();

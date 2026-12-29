@@ -305,7 +305,7 @@ export default {
   "Lower values boost FPS with softer AI lighting.": "調低可提高 FPS，讓 AI 光照更柔和。",
   "RCAS looks natural, CAS (DLSS) boosts detail, NIS sharpens edges.": "RCAS 效果自然，CAS（DLSS）強化細節，NIS 銳化邊緣。",
   "Lowers input lag. Boost keeps GPU clocks high.": "降低輸入延遲。增強模式讓 GPU 維持高時脈。",
-  "Experimental RTX camera warp for snappier aim. Needs an upscaler.": "實驗性 RTX 鏡頭校正可加快瞄準反應。需啟用影像升頻。",
+  "Experimental. Turns every picture after your mouse, so the view follows your hand at low FPS. Works with FSR frame generation. Otherwise it needs RTX and an upscaler.": "實驗功能。讓每一幀畫面跟隨滑鼠轉動，低 FPS 下視角也能跟手。可與 FSR 幀生成搭配使用。其他情況需要 RTX 和超解析度。",
   "Max camera shift per frame. Above 1.9 deg may blur screen edges.": "每個影格的鏡頭最大偏移角度。超過 1.9° 可能讓畫面邊緣模糊。",
   "Lower this if you run out of VRAM.": "VRAM 不足時請調低此值。",
   "Controls tattoo and decal sharpness (0 = full, 3 = 1/8). Restart required.": "調整刺青和貼花清晰度（0 = 原始解析度，3 = 1/8）。需重新啟動。",

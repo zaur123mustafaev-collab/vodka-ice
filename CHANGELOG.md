@@ -1,5 +1,11 @@
 # Changelog
 
+## Vodka Ice 2.0.0 (29 December 2026)
+
+- **Ice Turn:** with FSR frame generation, every picture is turned after the mouse right before it is shown. Switch it on with Reflex 2 Frame Warp in F10. See docs/ice-turn.md.
+- The mouse smoothing of beta 2 is off by default. It held part of each turn back, which was felt as delay. `LARP_MOUSE_SMOOTH=1` brings it back.
+- The version number is now Vodka Ice's own.
+
 ## Vodka Ice, beta 2 (December 2026)
 
 A fan edition based on Vodka Continued 1.1.3. The list of changes is in README.md. Everything below is the history of Vodka Continued and VODKA.

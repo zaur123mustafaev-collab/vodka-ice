@@ -823,7 +823,7 @@ export const friendlyDescriptions: Record<string, string> = {
   frame_generation: 'Adds extra frames for smoother motion.',
   frame_generator: 'DLSS needs an RTX card. FSR works on most GPUs.',
   reflex: 'Lowers input lag. Boost keeps GPU clocks high.',
-  frame_warp: 'Experimental RTX camera warp for snappier aim. Needs an upscaler.',
+  frame_warp: 'Experimental. Turns every picture after your mouse, so the view follows your hand at low FPS. Works with FSR frame generation. Otherwise it needs RTX and an upscaler.',
   frame_warp_reach: 'Max camera shift per frame. Above 1.9 deg may blur screen edges.',
   texture_detail: 'Lower this if you run out of VRAM.',
   texture_sharpness: 'Sharp keeps fine detail when upscaling. Choose Soft if metal grating or fabric shimmers. Off looks blurrier.',

@@ -172,6 +172,8 @@ pub(crate) enum WarpState {
     CalibratingMouse = 7,
     /// Single-plane present (HUD baked into the scene buffer): warp skipped to keep HUD still.
     NoUiPlane = 8,
+    /// The pictures of FSR frame generation are turned after the mouse ([`Follow`]).
+    Following = 9,
 }
 
 impl WarpState {
@@ -185,6 +187,7 @@ impl WarpState {
             6 => Self::Stretched,
             7 => Self::CalibratingMouse,
             8 => Self::NoUiPlane,
+            9 => Self::Following,
             _ => Self::Ready,
         }
     }
@@ -467,11 +470,12 @@ impl OverlayStats {
             WarpState::BlockedByFg if !self.with_fg => {
                 "Paused: frame generation is on and LARP_FRAME_WARP_WITH_FG=0".to_owned()
             }
-            WarpState::BlockedByFg => "Paused: FSR/XeSS frame generation (use DLSS or turn it off)".to_owned(),
+            WarpState::BlockedByFg => "Paused: XeSS frame generation (use FSR or DLSS, or turn it off)".to_owned(),
             WarpState::FieldRefused => "Paused: DLSS-G refused the distortion field (until resize)".to_owned(),
             WarpState::Stretched => "Paused: picture stretched to the window".to_owned(),
             WarpState::NoUiPlane => "Paused: no separate UI plane (HUD is part of the scene)".to_owned(),
             WarpState::CalibratingMouse => "NVIDIA Reflex 2 (calibrating mouse...)".to_owned(),
+            WarpState::Following => format!("Follows the mouse with FSR frame generation | {:.2} deg", self.warp_deg),
             WarpState::Ready => "NVIDIA Reflex 2 ready (warps while the camera turns)".to_owned(),
             WarpState::Active if self.gpu_us > 0 => format!(
                 "NVIDIA Reflex 2 (NGX) | {} us GPU | input age {:.1} ms | {:.2} deg",
@@ -2316,8 +2320,129 @@ pub(crate) fn record_warp(
     Some(target_view)
 }
 
+/// Turns the pictures of FSR frame generation after the mouse.
+///
+/// A picture is shown a frame or more after the mouse input it was drawn from,
+/// and a generated one stands half a frame further back. Right before each is
+/// presented it is turned by what the mouse has moved since, so a turn follows
+/// the hand at the rate of the pictures shown, not of the frames drawn. It is a
+/// turn about the eye: no depth is needed, and what lies past the edge is the
+/// picture mirrored. The interface has a plane of its own and stays where it is.
+#[derive(Clone, Copy)]
+pub(crate) struct Follow {
+    view: View,
+    consumed: ConsumedInput,
+    /// The mouse totals halfway between this frame and the one before it,
+    /// where the generated picture stands.
+    middle: [f64; 2],
+}
+
+/// The most a picture is turned on foot in first person, unless a longer
+/// `frame_warp_reach` is chosen.
+const FOLLOW_REACH_DEG: f32 = 4.0;
+/// A frame's input older than this says nothing of the hand now.
+const FOLLOW_FRESH_NS: u64 = 250_000_000;
+
+/// Takes a drawn frame in: learns the mouse's scale from it, and gives what
+/// its two pictures are turned by. `None` where nothing may be turned.
+pub(crate) fn follow_frame(view: &View, c: ConsumedInput, reset: bool) -> Option<Follow> {
+    if !with_fg_active() {
+        return None;
+    }
+    let mut tracker = POSE.lock().unwrap_or_else(|e| e.into_inner());
+    let reset = reset || look_locked() || c.generation != GENERATION.load(Ordering::Acquire)
+        || c.first != FIRST_PERSON.load(Ordering::Relaxed) || c.vehicle != VEHICLE.load(Ordering::Relaxed);
+    let before = tracker.prev_consumed;
+    tracker.predict(view, c, now_ns(), 0, reset);
+    let before = before.filter(|p| !reset && c.compatible(*p))?;
+    Some(Follow {
+        view: *view,
+        consumed: c,
+        middle: [(c.mouse_x + before.mouse_x) as f64 / 2.0, (c.mouse_y + before.mouse_y) as f64 / 2.0],
+    })
+}
+
+fn follow_limit(c: &ConsumedInput, fov: f32) -> f64 {
+    let chosen = f32::from_bits(MAX_DEG_BITS.load(Ordering::Relaxed));
+    let reach = if chosen > DEFAULT_REACH_DEG { chosen } else { FOLLOW_REACH_DEG };
+    let profile = if c.first { 1.0 } else if c.vehicle { 0.5 } else { 0.7 };
+    f64::from(reach).to_radians() * profile * (f64::from(fov) / 0.95).clamp(0.45, 1.0)
+}
+
+/// The turn (radians, right and up) from the mouse totals a picture stands at
+/// to the ones now.
+fn follow_turn(scale: [f64; 2], stands: [f64; 2], now: (i64, i64), limit: f64) -> [f64; 2] {
+    radial_clamp([scale[0] * (now.0 as f64 - stands[0]), scale[1] * (now.1 as f64 - stands[1])], limit)
+}
+
+/// Rows that take a point of the screen (x, y, 1 in clip space) to where the
+/// drawn picture has it (x, y, w).
+fn follow_rows(view: &View, turn: [f64; 2]) -> Option<[f32; 9]> {
+    let target = orbit_view(view, turn[0], turn[1], 0.0);
+    let m = field::projection(&target, view)?;
+    Some([m[0], m[1], m[3], m[4], m[5], m[7], m[12], m[13], m[15]])
+}
+
+impl Follow {
+    /// For the picture about to be presented. `None`: show it as it is.
+    pub(crate) fn rows(&self, generated: bool) -> Option<[f32; 9]> {
+        if !with_fg_active() || look_locked() || self.consumed.generation != GENERATION.load(Ordering::Acquire) {
+            return None;
+        }
+        let now = now_ns();
+        if now.saturating_sub(self.consumed.frame_ns) > FOLLOW_FRESH_NS {
+            return None;
+        }
+        let (scale, live) = {
+            let tracker = POSE.lock().unwrap_or_else(|e| e.into_inner());
+            ([tracker.mouse_yaw.weighted_scale(), tracker.mouse_pitch.weighted_scale()], tracker.live_mouse)
+        };
+        if scale == [0.0; 2] {
+            note(WarpState::CalibratingMouse);
+            return None;
+        }
+        let stands = if generated {
+            self.middle
+        } else {
+            [self.consumed.mouse_x as f64, self.consumed.mouse_y as f64]
+        };
+        let turn = follow_turn(scale, stands, live, follow_limit(&self.consumed, self.view.fov));
+        let degrees = turn[0].hypot(turn[1]).to_degrees();
+        note(WarpState::Following);
+        LAST_WARP_DEG_X100.store((degrees * 100.0).round() as u32, Ordering::Relaxed);
+        LAST_AGE_MS_X10.store((now.saturating_sub(self.consumed.mouse_ts) as f64 * 1e-5).min(9999.0) as u32, Ordering::Relaxed);
+        if degrees < 0.02 {
+            return None;
+        }
+        let rows = follow_rows(&self.view, turn)?;
+        follow_report(degrees);
+        Some(rows)
+    }
+}
+
+/// Every ten seconds of turning: how many pictures were turned, and how far.
+fn follow_report(degrees: f64) {
+    static SEEN: Mutex<Option<(Instant, u32, f64, f64)>> = Mutex::new(None);
+    let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+    let (since, count, sum, most) = seen.get_or_insert((Instant::now(), 0, 0.0, 0.0));
+    *count += 1;
+    *sum += degrees;
+    *most = most.max(degrees);
+    if since.elapsed() >= std::time::Duration::from_secs(10) {
+        tracing::info!(
+            pictures = *count,
+            mean_deg = format_args!("{:.2}", *sum / f64::from(*count)),
+            most_deg = format_args!("{:.2}", *most),
+            "frame warp: pictures of FSR frame generation turned after the mouse"
+        );
+        *seen = None;
+    }
+}
+
 #[cfg(test)]
 mod camera_tests;
+#[cfg(test)]
+mod follow_tests;
 
 #[cfg(test)]
 mod tests {
@@ -2550,7 +2675,7 @@ mod tests {
         assert!(stats(WarpState::CalibratingMouse).status().contains("calibrating mouse"));
         assert!(stats(WarpState::MissingDll).status().contains("nvngx_latewarp.dll"));
         assert!(stats(WarpState::NgxFailed).status().contains("NGX feature 15 failed"));
-        assert!(stats(WarpState::BlockedByFg).status().contains("FSR/XeSS"));
+        assert!(stats(WarpState::BlockedByFg).status().contains("XeSS"));
         assert_eq!(stats(WarpState::NoUiPlane).status(), "Paused: no separate UI plane (HUD is part of the scene)");
         let env_off = OverlayStats { with_fg: false, ..stats(WarpState::BlockedByFg) };
         assert!(env_off.status().contains("LARP_FRAME_WARP_WITH_FG=0"));
@@ -2560,12 +2685,12 @@ mod tests {
         assert!(warped.status().contains("120 us GPU"));
         // The F10 status row is 74 columns wide.
         let widest = OverlayStats { gpu_us: 50_000, age_ms: 100.0, warp_deg: 15.0, ..warped };
-        for s in (0..9).map(|v| OverlayStats { state: WarpState::from_u8(v), ..widest }).chain([env_off]) {
+        for s in (0..10).map(|v| OverlayStats { state: WarpState::from_u8(v), ..widest }).chain([env_off]) {
             assert!(s.status().chars().count() <= 74, "{}", s.status());
         }
-        for v in 0..=9 {
+        for v in 0..=10 {
             let state = WarpState::from_u8(v);
-            assert_eq!(state as u8, if v == 9 { 0 } else { v });
+            assert_eq!(state as u8, if v == 10 { 0 } else { v });
             assert_eq!(state.working(), matches!(state, WarpState::Ready | WarpState::Active));
         }
     }

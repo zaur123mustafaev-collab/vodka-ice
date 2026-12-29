@@ -304,7 +304,7 @@ export default {
   "Lower values boost FPS with softer AI lighting.": "값을 낮추면 FPS가 높아지고 AI 조명이 부드러워집니다.",
   "RCAS looks natural, CAS (DLSS) boosts detail, NIS sharpens edges.": "RCAS는 자연스럽게 표현하고 CAS(DLSS)는 디테일을, NIS는 윤곽을 선명하게 합니다.",
   "Lowers input lag. Boost keeps GPU clocks high.": "입력 지연을 줄입니다. 부스트는 GPU 클럭을 높게 유지합니다.",
-  "Experimental RTX camera warp for snappier aim. Needs an upscaler.": "조준 반응을 높이는 실험적 RTX 카메라 보정 기능입니다. 업스케일러가 필요합니다.",
+  "Experimental. Turns every picture after your mouse, so the view follows your hand at low FPS. Works with FSR frame generation. Otherwise it needs RTX and an upscaler.": "실험적 기능. 모든 화면을 마우스에 맞춰 돌려 낮은 FPS에서도 시점이 손을 따라갑니다. FSR 프레임 생성과 함께 작동합니다. 그 외에는 RTX와 업스케일러가 필요합니다.",
   "Max camera shift per frame. Above 1.9 deg may blur screen edges.": "프레임당 최대 카메라 이동 각도입니다. 1.9°를 넘으면 화면 가장자리가 흐려질 수 있습니다.",
   "Lower this if you run out of VRAM.": "VRAM이 부족하면 이 값을 낮추세요.",
   "Controls tattoo and decal sharpness (0 = full, 3 = 1/8). Restart required.": "문신과 데칼의 선명도입니다(0 = 원본 해상도, 3 = 1/8). 재시작이 필요합니다.",

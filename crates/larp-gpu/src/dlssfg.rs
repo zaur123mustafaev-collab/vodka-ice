@@ -1616,6 +1616,8 @@ struct Presenting {
     kept_failures: u32,
     /// The player's car's marks for FSR frame generation ([`crate::fgcar`]).
     car: Option<crate::fgcar::mask::Mask>,
+    /// How our pictures of the last frame are turned after the mouse.
+    follow: Option<crate::framewarp::Follow>,
 }
 
 // SAFETY: host objects that are free-threaded (a swap chain, a fence, lists
@@ -1652,6 +1654,7 @@ impl Presenting {
             failures: 0,
             kept_failures: 0,
             car: None,
+            follow: None,
         })
     }
 
@@ -1801,6 +1804,15 @@ impl Presenting {
         let (size, format) = self.window;
         // Copied where it has the window's size, drawn stretched where not.
         let whole = [pictures.made_for.0, pictures.made_for.1] == size;
+        // As late as can be: the mouse as it is now.
+        let turn = self.follow.filter(|_| whole).and_then(|follow| {
+            if pictures.over.is_empty() {
+                // The interface is part of the picture and would turn with it.
+                crate::framewarp::note(crate::framewarp::WarpState::NoUiPlane);
+                return None;
+            }
+            follow.rows(matches!(shown, Shown::Generated(_)))
+        });
         // The layer's panel over the picture, if one shows: its buffer.
         let mut panel = None;
         let ran = self.run_if(host, false, |list| {
@@ -1816,14 +1828,15 @@ impl Presenting {
             // SAFETY: an open list of ours, the swap chain's current buffer
             // and textures of ours in their states of rest.
             unsafe {
-                if whole {
+                if whole && turn.is_none() {
                     to(&mut state, D3D12_RESOURCE_STATE_COPY_DEST);
                     list.CopyResource(&back, source);
                 }
                 if !whole || !pictures.over.is_empty() {
                     to(&mut state, D3D12_RESOURCE_STATE_RENDER_TARGET);
-                    if !whole {
-                        crate::planes::record(host, list, &back, size, format, source, DXGI_FORMAT(pictures.made_for.2), crate::planes::Layer::Scene);
+                    if !whole || turn.is_some() {
+                        let layer = turn.map_or(crate::planes::Layer::Scene, crate::planes::Layer::Turned);
+                        crate::planes::record(host, list, &back, size, format, source, DXGI_FORMAT(pictures.made_for.2), layer);
                     }
                     for (plane, viewed) in &pictures.over {
                         crate::planes::record(host, list, &back, size, format, plane, *viewed, crate::planes::Layer::Overlay);
@@ -2297,8 +2310,7 @@ pub(crate) fn present(
         return false;
     }
     let generator = target.0;
-    if crate::framewarp::active() {
-        // FSR FG takes no distortion field, and this path records no warp.
+    if crate::framewarp::active() && !crate::framewarp::with_fg_active() {
         crate::framewarp::note(crate::framewarp::WarpState::BlockedByFg);
     }
     let Some(p) = presenting.as_mut() else { return false };
@@ -2388,6 +2400,7 @@ pub(crate) fn present(
     let mut failure: Option<String> = None;
     let swap_chain = p.swap_chain.as_raw();
     let frame_ms = step.as_secs_f32() * 1000.0;
+    p.follow = None;
     let mut car = p.car.take();
     let mut car_old = None;
     let mut car_table = None;
@@ -2511,6 +2524,7 @@ pub(crate) fn present(
     p.failures = 0;
     p.anew = false;
     p.earlier = Some(view);
+    p.follow = crate::framewarp::follow_frame(&view, inputs.consumed, reset);
     RESETS.fetch_add(u64::from(reset), Relaxed);
     GENERATED[generator.index()].fetch_add(u64::from(each), Relaxed);
     debug_assert_eq!(each, 1);

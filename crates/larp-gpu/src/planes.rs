@@ -34,6 +34,8 @@ cbuffer Params : register(b0) {
     float paper_white_nits;
     uint flags;
     float reduction;
+    // Three rows of three: a point of the screen to where the plane has it.
+    float m00, m01, m02, m10, m11, m12, m20, m21, m22;
 };
 struct Corner {
     float4 at : SV_Position;
@@ -60,6 +62,14 @@ float4 correct_scene(Corner c) : SV_Target {
             col.rgb = hdr ? nits_to_pq(rgb) : linear_to_srgb(rgb);
     }
     return col;
+}
+float4 turned(Corner c) : SV_Target {
+    float2 at = float2(c.uv.x * 2.0 - 1.0, 1.0 - c.uv.y * 2.0);
+    float3 from = at.x * float3(m00, m01, m02) + at.y * float3(m10, m11, m12) + float3(m20, m21, m22);
+    float2 uv = (from.xy / from.z) * float2(0.5, -0.5) + 0.5;
+    // Past an edge the picture is mirrored.
+    uv = 1.0 - abs(1.0 - abs(uv));
+    return plane.SampleLevel(stretch, uv, 0.0);
 }
 float4 texel(Corner c) : SV_Target {
     float4 col = plane.Sample(stretch, c.uv);
@@ -138,7 +148,7 @@ impl Pass {
                     Constants: D3D12_ROOT_CONSTANTS {
                         ShaderRegister: 0,
                         RegisterSpace: 0,
-                        Num32BitValues: 3,
+                        Num32BitValues: 12,
                     },
                 },
                 ShaderVisibility: D3D12_SHADER_VISIBILITY_PIXEL,
@@ -211,7 +221,11 @@ impl Pass {
         use windows::core::s;
         let vs = crate::host::compile(SOURCE, s!("corner"), s!("vs_5_1"))?;
         // The regular scene and UI shaders contain no correction math or branch.
-        let entry = if kind == PassKind::Corrected { s!("correct_scene") } else { s!("texel") };
+        let entry = match kind {
+            PassKind::Corrected => s!("correct_scene"),
+            PassKind::Turned => s!("turned"),
+            PassKind::Scene | PassKind::Overlay => s!("texel"),
+        };
         let ps = crate::host::compile(SOURCE, entry, s!("ps_5_1"))?;
         let blend = kind == PassKind::Overlay;
         let code = |bytes: &[u8]| D3D12_SHADER_BYTECODE { pShaderBytecode: bytes.as_ptr().cast(), BytecodeLength: bytes.len() };
@@ -260,6 +274,7 @@ enum PassKind {
     Scene,
     Overlay,
     Corrected,
+    Turned,
 }
 
 impl Layer {
@@ -268,6 +283,7 @@ impl Layer {
             Self::Scene => PassKind::Scene,
             Self::Overlay => PassKind::Overlay,
             Self::Corrected(_) => PassKind::Corrected,
+            Self::Turned(_) => PassKind::Turned,
         }
     }
 }
@@ -276,6 +292,8 @@ pub(crate) enum Layer {
     Scene,
     Overlay,
     Corrected(f32),
+    /// Through a turn of the camera (`crate::framewarp::Follow`).
+    Turned([f32; 9]),
 }
 
 /// Records into `list`, a list of the layer's own, the draw of `plane`
@@ -351,11 +369,11 @@ fn draw(
         } else {
             0.0
         };
-        let constants = [
-            crate::hdr::paper_white().to_bits(),
-            flags,
-            reduction.to_bits(),
-        ];
+        let mut constants = [0u32; 12];
+        constants[..3].copy_from_slice(&[crate::hdr::paper_white().to_bits(), flags, reduction.to_bits()]);
+        if let Layer::Turned(rows) = layer {
+            constants[3..].copy_from_slice(&rows.map(f32::to_bits));
+        }
         list.SetGraphicsRoot32BitConstants(1, constants.len() as u32, constants.as_ptr().cast(), 0);
         list.OMSetRenderTargets(1, Some(&target), false, None);
         list.RSSetViewports(&[D3D12_VIEWPORT {
@@ -386,6 +404,7 @@ fn color_filter_and_overlay_shader_compiles() {
     crate::host::compile(SOURCE, s!("corner"), s!("vs_5_1")).unwrap();
     crate::host::compile(SOURCE, s!("texel"), s!("ps_5_1")).unwrap();
     crate::host::compile(SOURCE, s!("correct_scene"), s!("ps_5_1")).unwrap();
+    crate::host::compile(SOURCE, s!("turned"), s!("ps_5_1")).unwrap();
 }
 
 #[cfg(all(test, windows))]

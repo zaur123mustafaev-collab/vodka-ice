@@ -826,7 +826,7 @@ mod sampler {
             WarpState::Stretched => ("Off while stretched", false),
             WarpState::NoUiPlane => ("Off without UI plane", false),
             WarpState::CalibratingMouse => ("Calibrating mouse", false),
-            WarpState::Active => return FrameWarp::Active {
+            WarpState::Active | WarpState::Following => return FrameWarp::Active {
                 input_age_ms: fw.age_ms,
                 gpu_ms: fw.gpu_us as f32 / 1000.0,
                 degrees: fw.warp_deg,

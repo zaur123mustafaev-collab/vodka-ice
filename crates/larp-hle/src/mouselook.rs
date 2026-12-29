@@ -184,11 +184,11 @@ impl Smooth {
 
 static SMOOTH: std::sync::Mutex<Smooth> = std::sync::Mutex::new(Smooth::NEW);
 
-/// `LARP_MOUSE_SMOOTH=0` turns [`Smooth`] off.
+/// `LARP_MOUSE_SMOOTH=1` turns [`Smooth`] on. Off by default: what it holds back is felt as delay.
 fn smooth_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
-        let on = !larp_core::switch::is_off(std::env::var("LARP_MOUSE_SMOOTH").ok().as_deref());
+        let on = larp_core::switch::is_on(std::env::var("LARP_MOUSE_SMOOTH").ok().as_deref());
         tracing::info!(on, "mouse aiming: smoother camera while the frame rate drops (LARP_MOUSE_SMOOTH)");
         on
     })

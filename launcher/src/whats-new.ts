@@ -17,6 +17,7 @@ export const news: Record<string, News> = {
   customEnv: { since: '1.1.0', tag: 'New' },
   crashReports: { since: '1.1.0', tag: 'New' },
   renderer: { since: '1.1.2', tag: 'New' },
+  frame_warp: { since: '2.0.0', tag: 'Updated' },
   resizableBar: { since: '1.1.2', tag: 'New', linux: true },
 }
 

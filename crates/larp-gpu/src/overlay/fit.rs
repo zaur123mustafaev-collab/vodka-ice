@@ -146,15 +146,9 @@ mod tests {
         let progress = Notice::Progress {
             headline: "Preparing shaders".into(), detail: None, done: Some((1, 2)), warning: None,
         };
-        let mut view = larp_overlay::PerfView {
-            fps: Some(60.0), render: Some(([1280, 720], [1920, 1080])), ..Default::default()
-        };
-        let compact = view.size();
-        view.frames_ms = vec![16.7; 120];
-        view.frame_generation = Some(larp_overlay::perf::FrameGeneration {
-            backend: "DLSS".into(), ratio: 2.0, fps: 120.0,
-        });
-        let graph = view.size();
+        // The panel with a warning, without and with its graph, and the one-line overlay.
+        let (compact, graph) = (Size::new(280.0, 125.0), Size::new(280.0, 192.0));
+        let line = larp_overlay::PerfView { fps: Some(60.0), ..Default::default() }.size();
         for (output, menu, hud, with_graph, banner) in [
             ((1920, 1080), (1272, 756), (269, 120), (269, 184), (384, 86)),
             ((2560, 1440), (1696, 1008), (358, 160), (358, 246), (512, 115)),
@@ -166,6 +160,8 @@ mod tests {
             assert_eq!(pixels(SIZE, settings(output, 100).unwrap()), menu);
             assert_eq!(pixels(compact, corner(output, compact, 100, PanelPosition::TopLeft).unwrap()), hud);
             assert_eq!(pixels(graph, corner(output, graph, 100, PanelPosition::TopLeft).unwrap()), with_graph);
+            let scale = |size| corner(output, size, 100, PanelPosition::TopLeft).unwrap().scale;
+            assert_eq!(scale(line), scale(compact));
             let fit = notice(output, Room::default(), &progress).unwrap();
             assert_eq!(pixels(progress.size(fit.most), fit), banner);
         }

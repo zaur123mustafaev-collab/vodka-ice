@@ -303,7 +303,7 @@ export default {
   "Lower values boost FPS with softer AI lighting.": "Niższe wartości zwiększają FPS i zmiękczają oświetlenie SI.",
   "RCAS looks natural, CAS (DLSS) boosts detail, NIS sharpens edges.": "RCAS wygląda naturalnie, CAS (DLSS) podkreśla szczegóły, NIS wyostrza krawędzie.",
   "Lowers input lag. Boost keeps GPU clocks high.": "Zmniejsza opóźnienie sterowania. Boost utrzymuje wysokie taktowanie GPU.",
-  "Experimental RTX camera warp for snappier aim. Needs an upscaler.": "Eksperymentalna korekta kamery RTX przyspiesza reakcję podczas celowania. Wymaga skalowania obrazu.",
+  "Experimental. Turns every picture after your mouse, so the view follows your hand at low FPS. Works with FSR frame generation. Otherwise it needs RTX and an upscaler.": "Eksperymentalne. Obraca każdy obraz za myszą, aby widok podążał za ręką przy niskich FPS. Działa z generowaniem klatek FSR. W innym przypadku wymaga RTX i upscalera.",
   "Max camera shift per frame. Above 1.9 deg may blur screen edges.": "Maksymalne przesunięcie kamery na klatkę. Powyżej 1,9° krawędzie ekranu mogą się rozmywać.",
   "Lower this if you run out of VRAM.": "Zmniejsz tę wartość, jeśli brakuje VRAM.",
   "Controls tattoo and decal sharpness (0 = full, 3 = 1/8). Restart required.": "Ostrość tatuaży i naklejek (0 = pełna rozdzielczość, 3 = 1/8). Wymagane ponowne uruchomienie.",
